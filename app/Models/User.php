@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\UserRole;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,6 +23,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
     ];
 
     /**
@@ -44,6 +46,23 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'role' => \App\UserRole::class,
         ];
+    }
+
+    /**
+     * Determine if the user is a dispatcher.
+     */
+    public function isDispatcher(): bool
+    {
+        return $this->role === UserRole::Dispatcher;
+    }
+
+    /**
+     * Determine if the user is a master.
+     */
+    public function isMaster(): bool
+    {
+        return $this->role === UserRole::Master;
     }
 }

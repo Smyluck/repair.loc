@@ -1,0 +1,57 @@
+как заполнить enum
+
+PROMPTS.md
+Used 1 reference
+Optimizing tool selection...
+
+Reviewed RequestStatus.php
+Вот как заполнить Enum в Laravel с типом string. Каждый case должен быть в формате TitleCase и иметь строковое значение:
+
+
+<?phpnamespace App;enum RequestStatus: string{    case Pending = 'pending';    case Approved = 'approved';    case Rejected = 'rejected';    case InProgress = 'in_progress';    case Completed = 'completed';}
+Как использовать:
+
+
+<?php// Присвоить значение$status = RequestStatus::Pending;// Получить строковое значениеecho $status->value; // 'pending'// Получить всех casesforeach (RequestStatus::cases() as $status) {    echo $status->name . ': ' . $status->value;}
+В моделях (с помощью Cast):
+
+
+<?phpprotected function casts(): array{    return [        'status' => RequestStatus::class,    ];}
+Замените Pending, Approved и т.д. на статусы, которые вам нужны. Какие статусы вам нужны для вашего приложения?
+
+Claude Haiku 4.5 • 1x, 12/03/2025 10:16
+
+как исправить ошибку в миграциях?
+
+2026_03_12_070509_create_requests_table.php
+:22
+2026_03_12_070509_create_requests_table.php
+:22
+2026_03_12_070509_create_requests_table.php
+:22
+Used 1 reference
+Reviewed RequestStatus.php lines 1 to 10
+Отлично! Enum уже заполнен. Теперь нужно исправить миграцию. Ошибка в том, что используется new Enum(RequestStatus::class) — это неправильный синтаксис для миграции.
+
+Правильный способ — передать массив значений из enum:
+
+Updated 2026_03_12_070509_create_requests_table.php
+Теперь запущу formatter для приведения кода в порядок:
+
+vendor/bin/sail bin pint --dirty --format agent database/migrations/2026_03_12_070509_create_requests_table.php app/RequestStatus.php
+Updated RequestStatus.php and modified migration file
+Готово! Ошибки исправлены:
+
+Что было неправильно:
+
+new Enum(RequestStatus::class) — неправильный синтаксис для миграции. Класс Enum из Illuminate\Validation\Rules используется только для валидации.
+Что исправлено:
+
+✅ Удален неправильный use Illuminate\Validation\Rules\Enum;
+✅ Изменена строка на корректный синтаксис:
+
+<?php$table->enum('status', array_map(fn($case) => $case->value, RequestStatus::cases()))->default('new');
+Это автоматически берет все значения из enum (new, assigned, in_progress, done)
+✅ Применено форматирование Pint
+Теперь миграция готова к запуску: vendor/bin/sail artisan migrate, 10:32
+

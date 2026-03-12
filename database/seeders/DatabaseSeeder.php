@@ -15,11 +15,25 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        User::factory()->create([
+            'name' => 'Dispatcher One',
+            'email' => 'dispatcher@example.com',
+            'password' => bcrypt('password'),
+            'role' => \App\UserRole::Dispatcher->value,
+        ]);
 
         User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            'name' => 'Master One',
+            'email' => 'master@example.com',
+            'password' => bcrypt('password'),
+            'role' => \App\UserRole::Master->value,
+        ]);
+
+        User::factory()->create([
+            'name' => 'Master Two',
+            'email' => 'master2@example.com',
+            'password' => bcrypt('password'),
+            'role' => \App\UserRole::Master->value,
         ]);
     }
 }
