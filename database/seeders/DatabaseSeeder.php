@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\UserRole;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -19,21 +20,21 @@ class DatabaseSeeder extends Seeder
             'name' => 'Dispatcher One',
             'email' => 'dispatcher@example.com',
             'password' => bcrypt('password'),
-            'role' => \App\UserRole::Dispatcher->value,
+            'role' => UserRole::Dispatcher->value,
         ]);
 
         User::factory()->create([
             'name' => 'Master One',
             'email' => 'master@example.com',
             'password' => bcrypt('password'),
-            'role' => \App\UserRole::Master->value,
+            'role' => UserRole::Master->value,
         ]);
 
         User::factory()->create([
             'name' => 'Master Two',
             'email' => 'master2@example.com',
             'password' => bcrypt('password'),
-            'role' => \App\UserRole::Master->value,
+            'role' => UserRole::Master->value,
         ]);
     }
 }

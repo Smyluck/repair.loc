@@ -1,9 +1,9 @@
 <?php
 
+use App\UserRole;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use App\UserRole;
 
 return new class extends Migration
 {
@@ -14,8 +14,8 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             $table->enum('role', UserRole::values())
-                  ->default(UserRole::Dispatcher->value)
-                  ->after('password');
+                ->default(UserRole::Dispatcher->value)
+                ->after('password');
         });
     }
 

@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Models;
+
+use App\UserRole;
+use Illuminate\Database\Eloquent\Model;
+
+class Request extends Model
+{
+    protected $fillable = [
+        'clientName',
+        'phone',
+        'address',
+        'problemText',
+        'status',
+        'assignedTo',
+    ];
+
+    public function assignedMaster()
+    {
+        return $this->belongsTo(User::class, 'assignedTo')
+            ->where('role', UserRole::Master->value);
+    }
+}

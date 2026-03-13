@@ -55,3 +55,29 @@ new Enum(RequestStatus::class) — неправильный синтаксис �
 ✅ Применено форматирование Pint
 Теперь миграция готова к запуску: vendor/bin/sail artisan migrate, 10:32
 
+
+Cвязь теперь фильтрует пользователей по роли мастер.
+
+🔧 Изменения в Request.php
+
+<?phpuse App\UserRole;// ...public function assignedMaster(){    // only link to users who actually have the master role    return $this->belongsTo(User::class, 'assignedTo')                ->where('role', UserRole::Master->value);}
+📝 Импорт UserRole добавлен, а assignedMaster() возвращает только тех пользователей, у которых роль master.
+
+Теперь при обращении к $request->assignedMaster вы гарантированно получите пользователя‑мастера (или null, если запись не назначена или назначен не‑мастер).
+
+12 марта 15:13
+
+Валидацию статуса брать из Enum, assignedTo выборка из таблицы юзеров только со статусом мастер. 15:57
+
+
+Почему не работает flex-direction:column до десктопной версии? -18:02 🎯
+
+Почему кнопке не применяется disabled
+ if (submitButton){
+        if (document.querySelectorAll('.is-invalid').length > 0) {
+            submitButton.disabled = true;  
+        } else {
+            submitButton.disabled = false;   
+        }
+    }
+    13марта 12:35

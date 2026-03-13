@@ -16,7 +16,9 @@
         @include('layouts.partials.header')
 
         <main class="flex-grow py-8">
+
             <div class="container w-auto mx-auto px-4">
+                <h1 class="text-2xl font-bold mb-4">{{ $title ?? '' }}</h1>
                 @yield('content')
             </div>
         </main>

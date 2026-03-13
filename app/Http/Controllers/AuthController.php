@@ -3,16 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
-use Illuminate\Support\Facades\Auth;
 use App\Models\User;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
     public function showLoginForm()
     {
         $users = User::all();
-        return view('auth.login')->with("users", $users);
+        $title = 'Авторизация';
+
+        return view('auth.login', compact('users', 'title'));
     }
 
     public function login(LoginRequest $request)
@@ -29,6 +30,7 @@ class AuthController extends Controller
     public function logout()
     {
         Auth::logout();
+
         return redirect('/login');
     }
 }
