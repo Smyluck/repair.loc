@@ -12,7 +12,7 @@
                     @csrf
                     @method('PUT')
 
-                    @foreach(request()->query() as $key => $value)
+                    @foreach (request()->query() as $key => $value)
                         <input type="hidden" name="query_params[{{ $key }}]" value="{{ $value }}" />
                     @endforeach
 
@@ -66,4 +66,7 @@
             </li>
         @endforeach
     </ul>
+    <div class="mt-5">
+        {{ $requests->appends(request()->query())->links('vendor.pagination.tailwind') }}
+    </div>
 @endsection
