@@ -3,44 +3,59 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\RequestRequest as ReqRequest;
+use App\Http\Requests\StatusRequest;
 use App\Models\Request as ReqModel;
 use App\Models\User;
 use App\RequestStatus;
 use App\UserRole;
+use Illuminate\Support\Arr;
 
 class RequestController extends Controller
 {
-    public function index()
+    public function index(StatusRequest $request)
     {
+        $data = $request->validated();
         $title = 'Заявки';
         $user = auth()->user();
-        $requests = ReqModel::with('assignedMaster')->orderBy('created_at', 'desc')->paginate(10);
+        $selectedStatus = Arr::get($data, 'status', '');
+        $masters = User::where('role', UserRole::Master)->get();
 
-        return view('requests.index', compact('requests', 'title', 'user'));
+        $filterStatuses = RequestStatus::values();
+        $requests = ReqModel::with('assignedMaster')
+                    ->when($selectedStatus !== '' && $selectedStatus !== null, function($query) use ($selectedStatus) {
+                            return $query->where('status', $selectedStatus);
+                            })
+                    ->orderBy('created_at', 'desc')
+                    ->paginate(10);
+
+        $statuses=[ RequestStatus::New->value, RequestStatus::Assigned->value, RequestStatus::Canceled->value ];
+
+        return view('requests.index', compact('requests', 'title', 'user', 'statuses', 'filterStatuses', 'selectedStatus', 'masters'));
     }
 
     public function my()
     {
         $title = 'Мои заявки';
         $user = auth()->user();
+        
         $requests = ReqModel::where('assignedTo', $user->id)
             ->with('assignedMaster')
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
-        return view('requests.index', compact('requests', 'title', 'user'));
+        $statuses=[ RequestStatus::Done->value, RequestStatus::InProgress->value ];
+
+        return view('requests.index', compact('requests', 'title', 'user', 'statuses'));
     }
 
     public function create()
     {
         $title = 'Создание заявки';
-        $masters = User::where('role', UserRole::Master->value)->orderBy('name')->get();
-        $statuses = RequestStatus::values();
-
+        $method = 'POST';
         $route = route('dashboard.requests.store');
         $user = auth()->user();
 
-        return view('requests.edit', compact('title', 'user', 'masters', 'statuses', 'route'));
+        return view('requests.edit', compact('title', 'user', 'route', 'method'));
     }
 
     public function store(ReqRequest $request)
@@ -48,7 +63,9 @@ class RequestController extends Controller
         $data = $request->validated();
         $createdRequest = ReqModel::create($data);
 
-        return redirect()->route('dashboard.requests.index')->with('success', 'Заявка №'.$createdRequest->id.' успешно создана');
+        $queryParams = request('query_params', []);
+
+        return redirect()->route('dashboard.requests.index', $queryParams)->with('success', 'Заявка №'.$createdRequest->id.' успешно создана');
     }
 
     public function edit(ReqModel $request)
@@ -56,17 +73,18 @@ class RequestController extends Controller
         $title = 'Редактирование заявки';
         $route = route('dashboard.requests.update', $request->id);
         $user = auth()->user();
-        $masters = User::where('role', UserRole::Master->value)->orderBy('name')->get();
-        $statuses = RequestStatus::values();
-
-        return view('requests.edit', compact('request', 'title', 'masters', 'route', 'statuses', 'user'));
+        $method = 'PUT';
+        
+        return view('requests.edit', compact('request', 'title', 'route',  'user', 'method'));
     }
 
-    public function update(ReqModel $reqModel, ReqRequest $request)
+    public function update(ReqModel $request, StatusRequest $requestRequest)
     {
-        $data = $request->validated();
-        $reqModel->update($data);
+        $data = $requestRequest->validated();
+        $request->update($data);
 
-        return redirect()->route('dashboard.requests.index')->with('success', 'Заявка №'.$reqModel->id.' успешно сохранена');
+        $queryParams = request('query_params', []);
+        
+        return redirect()->route('dashboard.requests.index', $queryParams)->with('success', 'Заявка №'.$request->id.' успешно сохранена');
     }
 }

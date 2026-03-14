@@ -22,7 +22,6 @@ Route::group(['middleware' => 'auth'], function () {
             Route::get('/requests', [RequestController::class, 'index'])->name('dashboard.requests.index');
             Route::get('/requests/create', [RequestController::class, 'create'])->name('dashboard.requests.create');
             Route::post('/requests', [RequestController::class, 'store'])->name('dashboard.requests.store');
-            Route::put('/requests/{request}', [RequestController::class, 'update'])->name('dashboard.requests.update');
         });
 
         Route::middleware('role:'.UserRole::Master->value)->group(function () {
@@ -30,5 +29,6 @@ Route::group(['middleware' => 'auth'], function () {
         });
 
         Route::get('/requests/{request}/edit', [RequestController::class, 'edit'])->name('dashboard.requests.edit');
+        Route::put('/requests/{request}', [RequestController::class, 'update'])->name('dashboard.requests.update');
     });
 });

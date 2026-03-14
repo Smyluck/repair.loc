@@ -19,6 +19,7 @@
 
             <div class="container w-auto mx-auto px-4">
                 <h1 class="text-2xl font-bold mb-4">{{ $title ?? '' }}</h1>
+                @include('layouts.partials.flash')
                 @yield('content')
             </div>
         </main>
