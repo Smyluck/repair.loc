@@ -1,3 +1,4 @@
+  @if (isset($filterStatuses))
   <form method="GET" action="{{ route('dashboard.requests.index') }}"
       class="mb-4 flex flex-col md:flex-row items-end gap-4">
       @csrf
@@ -22,3 +23,4 @@
           Применить фильтр
       </button>
   </form>
+@endif

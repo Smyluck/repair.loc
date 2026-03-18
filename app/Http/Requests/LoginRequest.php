@@ -23,8 +23,9 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'user_id' => ['nullable', 'numeric', 'exists:users,id', 'required_without_all:email,password'],
+            'email' => ['nullable', 'email', 'required_without:user_id'],
+            'password' => ['nullable', 'string', 'required_without:user_id'],
         ];
     }
 }

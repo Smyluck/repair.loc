@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
 @section('content')
+@auth
     <div class="max-w-md mx-auto bg-white rounded-lg shadow-md p-6">
-
-        @if ($errors->any())
-            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-                <ul>
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+        <h2 class="text-xl font-bold mb-4">Вы уже вошли в систему</h2>
+        <p class="text-gray-700 mb-4">Вы вошли как {{ $user->name }} (роль: {{ $user->role }}).</p>
+        <a href="{{ route('dashboard') }}"
+            class="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-200 text-center block">
+            Перейти на главную
+        </a>
+    </div>
+@else
+    <div class="max-w-md mx-auto bg-white rounded-lg shadow-md p-6">
 
         <form method="POST" action="{{ route('login') }}" class="space-y-4">
             @csrf
@@ -41,7 +41,7 @@
                 </label>
                 <input type="email" name="email" id="email" value="{{ old('email') }}"
                     class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required>
+                    >
             </div>
 
             <div>
@@ -50,7 +50,7 @@
                 </label>
                 <input type="password" name="password" id="password"
                     class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required>
+                    >
             </div>
 
             <button type="submit"
@@ -59,5 +59,5 @@
             </button>
         </form>
     </div>
-
+@endauth
 @endsection
