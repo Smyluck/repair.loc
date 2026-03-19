@@ -16,12 +16,12 @@ class RequestController extends Controller
     {
         $data = $request->validated();
         $title = 'Заявки';
-        $user = auth()->user();
+
         $selectedStatus = Arr::get($data, 'status', '');
         $masters = User::where('role', UserRole::Master)->get();
 
         $filterStatuses = RequestStatus::values();
-        $requests = ReqModel::with('assignedMaster')
+        $requests = ReqModel::with('assignedMaster', 'auditLogs.user')
             ->when($selectedStatus !== '' && $selectedStatus !== null, function ($query) use ($selectedStatus) {
                 return $query->where('status', $selectedStatus);
             })
@@ -30,7 +30,7 @@ class RequestController extends Controller
 
         $statuses = [RequestStatus::New->value, RequestStatus::Assigned->value, RequestStatus::Canceled->value];
 
-        return view('requests.index', compact('requests', 'title', 'user', 'statuses', 'filterStatuses', 'selectedStatus', 'masters'));
+        return view('requests.index', compact('requests', 'title', 'statuses', 'filterStatuses', 'selectedStatus', 'masters'));
     }
 
     public function my()
@@ -45,7 +45,7 @@ class RequestController extends Controller
 
         $statuses = [RequestStatus::InProgress->value, RequestStatus::Done->value];
 
-        return view('requests.index', compact('requests', 'title', 'user', 'statuses'));
+        return view('requests.index', compact('requests', 'title', 'statuses'));
     }
 
     public function create()
@@ -53,9 +53,8 @@ class RequestController extends Controller
         $title = 'Создание заявки';
         $method = 'POST';
         $route = route('dashboard.requests.store');
-        $user = auth()->user();
 
-        return view('requests.edit', compact('title', 'user', 'route', 'method'));
+        return view('requests.edit', compact('title', 'route', 'method'));
     }
 
     public function store(ReqRequest $request)
@@ -72,33 +71,36 @@ class RequestController extends Controller
     {
         $title = 'Редактирование заявки';
         $route = route('dashboard.requests.update', $request->id);
-        $user = auth()->user();
+
         $method = 'PUT';
 
-        return view('requests.edit', compact('request', 'title', 'route', 'user', 'method'));
+        return view('requests.edit', compact('request', 'title', 'route', 'method'));
     }
 
     public function update($id, StatusRequest $requestRequest)
     {
         $request = ReqModel::findOrFail($id);
         $data = $requestRequest->validated();
+
         $user = auth()->user();
 
         if ($user->role !== UserRole::Master) {
-            // Admin can update any request
             $request->update($data);
+
         } else {
-            // Master can only take unassigned requests or update their own
-            $updated = ReqModel::where('id', $request->id)
+            $model = ReqModel::where('id', $request->id)
                 ->where(function ($q) use ($user) {
                     $q->where('assignedTo', null)
                         ->orWhere('assignedTo', $user->id);
-                })
-                ->update($data);
+                });
 
-            if ($updated == 0) {
+            $model->update($data);
+
+            if ($request->model === 0) {
                 return redirect()->back()->with('error', 'Заявка уже взята в работу другим мастером.');
             }
+
+            $request->update($data);
         }
 
         $queryParams = request('query_params', []);

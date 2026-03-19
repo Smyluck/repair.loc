@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 class Request extends Model
 {
     use HasFactory;
+
     protected $fillable = [
         'clientName',
         'phone',
@@ -22,5 +23,10 @@ class Request extends Model
     {
         return $this->belongsTo(User::class, 'assignedTo')
             ->where('role', UserRole::Master->value);
+    }
+
+    public function auditLogs()
+    {
+        return $this->hasMany(AuditLog::class);
     }
 }

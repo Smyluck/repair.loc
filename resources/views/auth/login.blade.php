@@ -4,7 +4,7 @@
 @auth
     <div class="max-w-md mx-auto bg-white rounded-lg shadow-md p-6">
         <h2 class="text-xl font-bold mb-4">Вы уже вошли в систему</h2>
-        <p class="text-gray-700 mb-4">Вы вошли как {{ $user->name }} (роль: {{ $user->role }}).</p>
+        <p class="text-gray-700 mb-4">Вы вошли как {{ Auth::user()->name }} (роль: {{ Auth::user()->role }}).</p>
         <a href="{{ route('dashboard') }}"
             class="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-200 text-center block">
             Перейти на главную

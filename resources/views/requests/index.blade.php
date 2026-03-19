@@ -61,8 +61,70 @@
                             class=" bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-500">
                             Сохранить
                         </button>
+
+                        <button type="button" onclick="openModal('modal-{{ $request->id }}')"
+                            class="bg-gray-500 hover:bg-gray-600 text-white font-medium py-2 px-4 rounded-md transition duration-200">
+                            История
+                        </button>
                     </div>
                 </form>
+
+                <x-modal id="modal-{{ $request->id }}" :title="'История изменений заявки № ' . $request->id">
+                    @foreach ($request->auditLogs->sortByDesc('created_at') as $log)
+                        @php
+                            $oldValues = $log->old_values ?? [];
+                            $newValues = $log->new_values ?? [];
+                            $changedKeys = array_filter(
+                                array_unique(array_merge(array_keys($oldValues), array_keys($newValues))),
+                                fn ($key) => $key !== 'updated_at'
+                            );
+                        @endphp
+
+                        <div class="border-b pb-2">
+                            <p class="text-sm text-gray-500">{{ $log->created_at->format('d.m.Y H:i') }} -
+                                {{ $log->user->name ?? 'Система' }} - {{ $log->action }}</p>
+
+                            @if ($log->action === 'created')
+                                <p class="text-sm"><strong>Данные при создании:</strong></p>
+                                <pre class="text-xs bg-gray-100 p-2 rounded">{{ json_encode($newValues, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) }}</pre>
+                            @elseif ($log->action === 'deleted')
+                                <p class="text-sm"><strong>Данные при удалении:</strong></p>
+                                <pre class="text-xs bg-gray-100 p-2 rounded">{{ json_encode($oldValues, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) }}</pre>
+                            @else
+                                <p class="text-sm"><strong>Измененные поля:</strong></p>
+                                <ul class="text-sm list-disc ml-5">
+                                    @foreach ($changedKeys as $key)
+                                        @php
+                                            $oldValue = $oldValues[$key] ?? null;
+                                            $newValue = $newValues[$key] ?? null;
+
+                                            $format = function ($value) {
+                                                if (is_array($value)) {
+                                                    return json_encode(
+                                                        $value,
+                                                        JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
+                                                    );
+                                                }
+
+                                                return (string) $value;
+                                            };
+
+                                            
+                                        @endphp
+
+                                        @if ($oldValue !== $newValue)
+                                            <li>
+                                                <span class="font-medium">{{ $key }}:</span>
+                                                <span class="text-gray-700">[{{ $oldValue === null ? '—' : $format($oldValue) }}]
+                                                    → [{{ $newValue === null ? '—' : $format($newValue) }}]</span>
+                                            </li>
+                                        @endif
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </div>
+                    @endforeach
+                </x-modal>
             </li>
         @endforeach
     </ul>
@@ -70,3 +132,24 @@
         {{ $requests->appends(request()->query())->links('vendor.pagination.tailwind') }}
     </div>
 @endsection
+
+@once
+    @push('scripts')
+        <script>
+            function openModal(id) {
+                document.getElementById(id).classList.remove('hidden');
+            }
+
+            function closeModal(id) {
+                document.getElementById(id).classList.add('hidden');
+            }
+
+            // Close modal when clicking outside
+            window.addEventListener('click', function (event) {
+                if (event.target.classList.contains('modal')) {
+                    event.target.classList.add('hidden');
+                }
+            });
+        </script>
+    @endpush
+@endonce
