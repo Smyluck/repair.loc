@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use App\RequestStatus;
 use App\UserRole;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
 
 class StatusRequest extends FormRequest
 {
@@ -22,12 +22,19 @@ class StatusRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
-    
     public function rules(): array
     {
         return [
             'status' => ['nullable', 'in:'.implode(',', RequestStatus::values())],
             'assignedTo' => ['nullable', 'exists:users,id,role,'.UserRole::Master->value],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'status.in' => 'Выбран недопустимый статус.',
+            'assignedTo.exists' => 'Выбранный мастер не найден.',
         ];
     }
 }

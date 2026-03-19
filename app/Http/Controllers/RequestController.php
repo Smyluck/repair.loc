@@ -16,12 +16,12 @@ class RequestController extends Controller
     {
         $data = $request->validated();
         $title = 'Заявки';
-
+        
         $selectedStatus = Arr::get($data, 'status', '');
         $masters = User::where('role', UserRole::Master)->get();
 
         $filterStatuses = RequestStatus::values();
-        $requests = ReqModel::with('assignedMaster', 'auditLogs.user')
+        $requests = ReqModel::with('assignedMaster')
             ->when($selectedStatus !== '' && $selectedStatus !== null, function ($query) use ($selectedStatus) {
                 return $query->where('status', $selectedStatus);
             })
@@ -30,7 +30,7 @@ class RequestController extends Controller
 
         $statuses = [RequestStatus::New->value, RequestStatus::Assigned->value, RequestStatus::Canceled->value];
 
-        return view('requests.index', compact('requests', 'title', 'statuses', 'filterStatuses', 'selectedStatus', 'masters'));
+        return view('requests.index', compact('requests', 'title',  'statuses', 'filterStatuses', 'selectedStatus', 'masters'));
     }
 
     public function my()
@@ -53,8 +53,8 @@ class RequestController extends Controller
         $title = 'Создание заявки';
         $method = 'POST';
         $route = route('dashboard.requests.store');
-
-        return view('requests.edit', compact('title', 'route', 'method'));
+        
+        return view('requests.edit', compact('title',  'route', 'method'));
     }
 
     public function store(ReqRequest $request)
@@ -70,11 +70,10 @@ class RequestController extends Controller
     public function edit(ReqModel $request)
     {
         $title = 'Редактирование заявки';
-        $route = route('dashboard.requests.update', $request->id);
-
+        $route = route('dashboard.requests.update', $request->id);        
         $method = 'PUT';
 
-        return view('requests.edit', compact('request', 'title', 'route', 'method'));
+        return view('requests.edit', compact('request', 'title', 'route',  'method'));
     }
 
     public function update($id, StatusRequest $requestRequest)
@@ -86,13 +85,12 @@ class RequestController extends Controller
 
         if ($user->role !== UserRole::Master) {
             $request->update($data);
-
         } else {
             $model = ReqModel::where('id', $request->id)
                 ->where(function ($q) use ($user) {
                     $q->where('assignedTo', null)
-                        ->orWhere('assignedTo', $user->id);
-                });
+                        ->orWhere('assignedTo', $user->id);       
+                 });
 
             $model->update($data);
 

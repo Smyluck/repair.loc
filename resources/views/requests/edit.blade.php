@@ -13,9 +13,12 @@
                 ФИО клиента:
             </label>
             <input type="text" name="clientName" id="clientName"
-                value="{{ old('clientName') ?? (isset($request) ? $request->clientName : '') }}"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 @if ($errors->has('clientName')) is-invalid border-red-500 text-red-500 @endif"
+                value="{{ old('clientName', $request->clientName ?? '') }}"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 @error('clientName') border-red-500 text-red-500 @enderror"
                 required>
+            @error('clientName')
+                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+            @enderror
         </div>
 
         <div>
@@ -23,8 +26,11 @@
                 Телефон:
             </label>
             <input name="phone" id="phone" placeholder="+7 (XXX) XXX-XX-XX"
-                value="{{ old('phone') ?? (isset($request) ? $request->phone : '') }}"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 @if ($errors->has('phone')) is-invalid border-red-500 text-red-500 @endif">
+                value="{{ old('phone', $request->phone ?? '') }}"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 @error('phone') border-red-500 text-red-500 @enderror">
+            @error('phone')
+                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+            @enderror
         </div>
 
         <div>
@@ -32,10 +38,11 @@
                 Адрес:
             </label>
             <textarea name="address" id="address"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 @if ($errors->has('address')) is-invalid border-red-500 text-red-500 @endif"
-                required>
-                {{ old('address') ?? (isset($request) ? $request->address : '') }}
-                </textarea>
+                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 @error('address') border-red-500 text-red-500 @enderror"
+                required>{{ old('address', $request->address ?? '') }}</textarea>
+            @error('address')
+                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+            @enderror
         </div>
 
         <div>
@@ -43,10 +50,11 @@
                 Проблема:
             </label>
             <textarea name="problemText" id="problemText"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 @if ($errors->has('problemText')) is-invalid border-red-500 text-red-500 @endif"
-                required>
-                {{ old('problemText') ?? (isset($request) ? $request->problemText : '') }}
-                </textarea>
+                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 @error('problemText') border-red-500 text-red-500 @enderror"
+                required>{{ old('problemText', $request->problemText ?? '') }}</textarea>
+            @error('problemText')
+                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+            @enderror
         </div>
 
         <button type="submit"
