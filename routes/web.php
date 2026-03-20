@@ -24,6 +24,8 @@ Route::group(['middleware' => 'auth'], function () {
 
         Route::middleware('role:'.UserRole::Master->value)->group(function () {
             Route::get('/requests/my', [RequestController::class, 'my'])->name('dashboard.requests.my');
+            Route::put('/requests/{request}/take', [RequestController::class, 'take'])->name('dashboard.requests.take');
+            Route::put('/requests/{request}/complete', [RequestController::class, 'complete'])->name('dashboard.requests.complete');
         });
 
         Route::get('/requests/{request}/edit', [RequestController::class, 'edit'])->name('dashboard.requests.edit');

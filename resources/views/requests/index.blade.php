@@ -62,6 +62,22 @@
                             Сохранить
                         </button>
 
+                        @if (auth()->user()->role === \App\UserRole::Master)
+                            @if ($request->status === \App\RequestStatus::Assigned->value)
+                                <button type="button"
+                                    onclick="submitForm('{{ route('dashboard.requests.take', $request->id) }}', 'POST')"
+                                    class="bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-4 rounded-md transition duration-200">
+                                    Взять в работу
+                                </button>
+                            @elseif($request->status === \App\RequestStatus::InProgress->value)
+                                <button type="button"
+                                    onclick="submitForm('{{ route('dashboard.requests.complete', $request->id) }}', 'POST')"
+                                    class="bg-purple-500 hover:bg-purple-600 text-white font-medium py-2 px-4 rounded-md transition duration-200">
+                                    Завершить
+                                </button>
+                            @endif
+                        @endif
+
                         <button type="button" onclick="openModal('modal-{{ $request->id }}')"
                             class="bg-gray-500 hover:bg-gray-600 text-white font-medium py-2 px-4 rounded-md transition duration-200">
                             История
@@ -76,7 +92,7 @@
                             $newValues = $log->new_values ?? [];
                             $changedKeys = array_filter(
                                 array_unique(array_merge(array_keys($oldValues), array_keys($newValues))),
-                                fn ($key) => $key !== 'updated_at'
+                                fn($key) => $key !== 'updated_at',
                             );
                         @endphp
 
@@ -87,9 +103,6 @@
                             @if ($log->action === 'created')
                                 <p class="text-sm"><strong>Данные при создании:</strong></p>
                                 <pre class="text-xs bg-gray-100 p-2 rounded">{{ json_encode($newValues, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) }}</pre>
-                            @elseif ($log->action === 'deleted')
-                                <p class="text-sm"><strong>Данные при удалении:</strong></p>
-                                <pre class="text-xs bg-gray-100 p-2 rounded">{{ json_encode($oldValues, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) }}</pre>
                             @else
                                 <p class="text-sm"><strong>Измененные поля:</strong></p>
                                 <ul class="text-sm list-disc ml-5">
@@ -102,20 +115,31 @@
                                                 if (is_array($value)) {
                                                     return json_encode(
                                                         $value,
-                                                        JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
+                                                        JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT,
                                                     );
                                                 }
 
                                                 return (string) $value;
                                             };
-
-                                            
                                         @endphp
 
                                         @if ($oldValue !== $newValue)
+                                            @php
+                                                if ($key === 'assignedTo') {
+                                                    $oldValue = $oldValue
+                                                        ? \App\Models\User::find($oldValue)->name
+                                                        : null;
+
+                                                    $newValue = $newValue
+                                                        ? \App\Models\User::find($newValue)->name
+                                                        : null;
+                                                }
+                                            @endphp
+
                                             <li>
                                                 <span class="font-medium">{{ $key }}:</span>
-                                                <span class="text-gray-700">[{{ $oldValue === null ? '—' : $format($oldValue) }}]
+                                                <span
+                                                    class="text-gray-700">[{{ $oldValue === null ? '—' : $format($oldValue) }}]
                                                     → [{{ $newValue === null ? '—' : $format($newValue) }}]</span>
                                             </li>
                                         @endif
@@ -144,8 +168,15 @@
                 document.getElementById(id).classList.add('hidden');
             }
 
+            function submitForm(action, method) {
+                const form = event.target.closest('form');
+                form.action = action;
+                form.method = method;
+                form.submit();
+            }
+
             // Close modal when clicking outside
-            window.addEventListener('click', function (event) {
+            window.addEventListener('click', function(event) {
                 if (event.target.classList.contains('modal')) {
                     event.target.classList.add('hidden');
                 }

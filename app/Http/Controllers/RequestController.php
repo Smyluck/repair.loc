@@ -7,11 +7,16 @@ use App\Http\Requests\StatusRequest;
 use App\Models\Request as ReqModel;
 use App\Models\User;
 use App\RequestStatus;
+use App\Services\RequestService;
 use App\UserRole;
 use Illuminate\Support\Arr;
 
 class RequestController extends Controller
 {
+    public function __construct(
+        private RequestService $requestService,
+    ) {}
+
     public function index(StatusRequest $request)
     {
         $data = $request->validated();
@@ -21,14 +26,9 @@ class RequestController extends Controller
         $masters = User::where('role', UserRole::Master)->get();
 
         $filterStatuses = RequestStatus::values();
-        $requests = ReqModel::with('assignedMaster')
-            ->when($selectedStatus !== '' && $selectedStatus !== null, function ($query) use ($selectedStatus) {
-                return $query->where('status', $selectedStatus);
-            })
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
+        $requests = $this->requestService->getForDispatcher($selectedStatus ?: null)->paginate(10);
 
-        $statuses = [RequestStatus::New->value, RequestStatus::Assigned->value, RequestStatus::Canceled->value];
+        $statuses = RequestStatus::values();
 
         return view('requests.index', compact('requests', 'title',  'statuses', 'filterStatuses', 'selectedStatus', 'masters'));
     }
@@ -38,12 +38,9 @@ class RequestController extends Controller
         $title = 'Мои заявки';
         $user = auth()->user();
 
-        $requests = ReqModel::where('assignedTo', $user->id)
-            ->with('assignedMaster')
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
+        $requests = $this->requestService->getForMaster($user)->paginate(10);
 
-        $statuses = [RequestStatus::InProgress->value, RequestStatus::Done->value];
+        $statuses = [RequestStatus::Assigned->value, RequestStatus::InProgress->value, RequestStatus::Done->value];
 
         return view('requests.index', compact('requests', 'title', 'statuses'));
     }
@@ -60,7 +57,7 @@ class RequestController extends Controller
     public function store(ReqRequest $request)
     {
         $data = $request->validated();
-        $createdRequest = ReqModel::create($data);
+        $createdRequest = $this->requestService->create($data);
 
         $queryParams = request('query_params', []);
 
@@ -83,22 +80,10 @@ class RequestController extends Controller
 
         $user = auth()->user();
 
-        if ($user->role !== UserRole::Master) {
-            $request->update($data);
-        } else {
-            $model = ReqModel::where('id', $request->id)
-                ->where(function ($q) use ($user) {
-                    $q->where('assignedTo', null)
-                        ->orWhere('assignedTo', $user->id);       
-                 });
+        $updated = $this->requestService->update($request, $data, $user);
 
-            $model->update($data);
-
-            if ($request->model === 0) {
-                return redirect()->back()->with('error', 'Заявка уже взята в работу другим мастером.');
-            }
-
-            $request->update($data);
+        if (!$updated) {
+            return redirect()->back()->with('error', 'Заявка уже взята в работу другим мастером.');
         }
 
         $queryParams = request('query_params', []);
@@ -108,5 +93,29 @@ class RequestController extends Controller
         }
 
         return redirect()->route('dashboard.requests.index', $queryParams)->with('success', 'Заявка №'.$request->id.' успешно сохранена');
+    }
+
+    public function take($id)
+    {
+        $request = ReqModel::findOrFail($id);
+        $user = auth()->user();
+
+        if (!$this->requestService->take($request, $user)) {
+            return redirect()->back()->with('error', 'Не удалось взять заявку в работу.');
+        }
+
+        return redirect()->back()->with('success', 'Заявка №'.$request->id.' взята в работу.');
+    }
+
+    public function complete($id)
+    {
+        $request = ReqModel::findOrFail($id);
+        $user = auth()->user();
+
+        if (!$this->requestService->complete($request, $user)) {
+            return redirect()->back()->with('error', 'Не удалось завершить заявку.');
+        }
+
+        return redirect()->back()->with('success', 'Заявка №'.$request->id.' завершена.');
     }
 }
