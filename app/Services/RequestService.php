@@ -7,6 +7,7 @@ use App\Models\User;
 use App\RequestStatus;
 use App\UserRole;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class RequestService
 {
@@ -23,20 +24,27 @@ class RequestService
      */
     public function update(ReqModel $request, array $data, User $user): bool
     {
-        if ($user->role !== UserRole::Master) {
-            // Диспетчер может обновлять без ограничений
+        if ($user->role !== UserRole::Master || $request->status != RequestStatus::Assigned->value) {
             return $request->update($data);
         }
 
-        // Мастер: проверка race condition
-        $updatedRows = ReqModel::where('id', $request->id)
-            ->where(function ($q) use ($user) {
-                $q->where('assignedTo', null)
-                  ->orWhere('assignedTo', $user->id);
-            })
-            ->update($data);
+        return DB::transaction(function () use ($request, $data, $user) {
+            // Блокируем строку для обновления
+            $request = ReqModel::where('id', $request->id)
+                ->where('status', RequestStatus::Assigned->value)
+                ->lockForUpdate()
+                ->first();
 
-        return $updatedRows > 0;
+            if (!$request) {
+                return false;
+            }
+
+            if ($request->assignedTo !== null && $request->assignedTo !== $user->id) {
+                return false;
+            }
+
+            return $request->update($data);
+        });
     }
 
     /**
@@ -44,22 +52,25 @@ class RequestService
      */
     public function take(ReqModel $request, User $user): bool
     {
-        if ($request->status !== RequestStatus::Assigned->value) {
-            return false;
-        }
+        return DB::transaction(function () use ($request, $user) {
+            $request = ReqModel::where('id', $request->id)
+                ->where('status', RequestStatus::Assigned->value)
+                ->lockForUpdate()
+                ->first();
 
-        $updatedRows = ReqModel::where('id', $request->id)
-            ->where('status', RequestStatus::Assigned->value)
-            ->where(function ($q) use ($user) {
-                $q->where('assignedTo', null)
-                    ->orWhere('assignedTo', $user->id);
-            })
-            ->update([
+            if (!$request) {
+                return false;
+            }
+
+            if ($request->assignedTo !== null && $request->assignedTo !== $user->id) {
+                return false;
+            }
+
+            return $request->update([
                 'status' => RequestStatus::InProgress->value,
                 'assignedTo' => $user->id,
             ]);
-
-        return $updatedRows > 0;
+        });
     }
 
     /**

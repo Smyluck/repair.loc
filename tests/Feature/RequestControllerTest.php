@@ -8,15 +8,20 @@ use App\RequestStatus;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use App\Models\Request;
+use App\Services\RequestService;
 
 class RequestControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    private RequestService $requestService;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->withoutMiddleware();
+        $this->requestService = app(RequestService::class);
     }
 
     public function test_create_request()
@@ -61,5 +66,53 @@ class RequestControllerTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHasNoErrors();
         $this->assertDatabaseHas('requests', ['id' => $request->id, 'status' => RequestStatus::Assigned->value, 'assignedTo' => $master->id]);
+    }
+
+    public function test_concurrent_take_prevents_race_condition1(): void
+    {
+        $request = Request::factory()->create([
+            'status' => RequestStatus::Assigned->value,
+            'assignedTo' => null
+        ]);
+        
+    
+        $master1 = User::factory()->create(['role' => UserRole::Master]);
+        $master2 = User::factory()->create(['role' => UserRole::Master]);
+        
+        // Симулируем параллельные запросы
+        $result1 = $this->requestService->take($request->fresh(), $master1);
+        $result2 = $this->requestService->take($request->fresh(), $master2);
+        
+        // Один должен быть успешен, другой нет
+        $this->assertTrue($result1 xor $result2);
+        
+        // Проверяем финальное состояние
+        $request->refresh();
+        $this->assertEquals(RequestStatus::InProgress->value, $request->status);
+        $this->assertNotNull($request->assignedTo);
+    }
+
+    public function test_concurrent_take_prevents_race_condition2(): void
+    {
+        $master1 = User::factory()->create(['role' => UserRole::Master]);
+        $master2 = User::factory()->create(['role' => UserRole::Master]);
+
+        $request = Request::factory()->create([
+            'status' => RequestStatus::Assigned->value,
+            'assignedTo' => $master1->id
+        ]);
+        
+     
+        // Симулируем параллельные запросы
+        $result1 = $this->requestService->take($request->fresh(), $master1);
+        $result2 = $this->requestService->take($request->fresh(), $master2);
+        
+        // Один должен быть успешен, другой нет
+        $this->assertTrue($result1 xor $result2);
+        
+        // Проверяем финальное состояние
+        $request->refresh();
+        $this->assertEquals(RequestStatus::InProgress->value, $request->status);
+        $this->assertNotNull($request->assignedTo);
     }
 }

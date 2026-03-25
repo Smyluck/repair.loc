@@ -83,7 +83,7 @@ class RequestController extends Controller
         $updated = $this->requestService->update($request, $data, $user);
 
         if (!$updated) {
-            return redirect()->back()->with('error', 'Заявка уже взята в работу другим мастером.');
+            return redirect()->back()->with('error', 'Не удалось взять заявку в работу.');
         }
 
         $queryParams = request('query_params', []);
@@ -101,10 +101,10 @@ class RequestController extends Controller
         $user = auth()->user();
 
         if (!$this->requestService->take($request, $user)) {
-            return redirect()->back()->with('error', 'Не удалось взять заявку в работу.');
+            return redirect()->route('dashboard.requests.my')->with('error', 'Не удалось взять заявку в работу.');
         }
 
-        return redirect()->back()->with('success', 'Заявка №'.$request->id.' взята в работу.');
+        return redirect()->route('dashboard.requests.my')->with('success', 'Заявка №'.$request->id.' взята в работу.');
     }
 
     public function complete($id)

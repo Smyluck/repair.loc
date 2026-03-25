@@ -35,11 +35,9 @@ class RequestObserver
 
     private function log(Request $request, string $action, ?array $oldValues = null): void
     {
-        $newValues = null;
-        if ($action !== 'deleted') {
-            $newValues = $request->toArray();
-        }
-
+        
+        $newValues = $request->toArray();
+        
         try {
             AuditLog::create([
                 'request_id' => $request->id,
